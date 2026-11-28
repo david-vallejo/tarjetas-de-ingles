@@ -162,6 +162,13 @@ nav.decks h2, .study h2 {
 .session .track { flex: 1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .session .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
 
+#study-area { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.arrow {
+  width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--line);
+  background: var(--surface); color: var(--ink); display: grid; place-items: center; padding: 0;
+}
+.arrow:hover { border-color: var(--accent); color: var(--accent); }
+.arrow:disabled { opacity: .35; cursor: not-allowed; }
 .card {
   display: block;
   width: 100%;
@@ -295,6 +302,15 @@ nav.decks h2, .study h2 {
 .selbar .ghost { background: transparent; color: var(--bg); border-color: currentColor; }
 .selbar .btn.good { color: #fff; }
 
+/* Vista simple: una sola tarjeta en pantalla */
+html, body { height: 100%; }
+.app.is-simple { display: flex; align-items: center; justify-content: center; min-height: 100%; max-width: 760px; padding: 16px; }
+.simple { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.simple .face { min-height: min(440px, 70vh); }
+.card.instant .card-inner { transition: none; }
+.side-link { position: fixed; right: 14px; bottom: 10px; font-size: .8rem; color: var(--muted); text-decoration: none; padding: 6px; }
+.side-link:hover { color: var(--accent); text-decoration: underline; }
+
 .done {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -324,7 +340,10 @@ nav.decks h2, .study h2 {
   .selbar strong { flex-basis: 100%; }
   .selbar .btn { flex: 1 1 auto; padding: 8px 10px; font-size: .9rem; }
   .deck[aria-current="true"] { border-color: var(--ink); }
-  .face { min-height: 270px; }
+  .face { min-height: 270px; padding: 22px 14px; }
+  #study-area, .simple { gap: 6px; }
+  .app.is-simple { padding: 8px; }
+  .arrow { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card-inner, .session .track i { transition: none; }
@@ -332,8 +351,8 @@ nav.decks h2, .study h2 {
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="top">
+<div class="app is-simple" id="app">
+  <header class="top" id="top" hidden>
     <div>
       <h1>Tarjetas de inglés</h1>
       <p>Elige palabras y frases del banco y apréndelas con tarjetas.</p>
@@ -344,18 +363,19 @@ nav.decks h2, .study h2 {
         <button type="button" id="dir-en-es" aria-pressed="false">Inglés → Español</button>
       </div>
       <nav class="tabs" aria-label="Secciones">
-        <a href="#estudiar" id="tab-estudiar" aria-current="page">Estudiar</a>
+        <a href="#simple" id="tab-simple">Tarjeta sola</a>
+        <a href="#estudiar" id="tab-estudiar">Estudiar</a>
         <a href="#banco" id="tab-banco">Banco de palabras</a>
       </nav>
     </div>
   </header>
 
-  <nav class="decks" aria-label="Mazos y categorías">
+  <nav class="decks" id="side" aria-label="Mazos y categorías" hidden>
     <h2 id="side-title">Tus mazos</h2>
     <div class="deck-list" id="deck-list"></div>
   </nav>
 
-  <main class="study" id="view-study">
+  <main class="study" id="view-study" hidden>
     <div class="session" aria-live="polite">
       <span id="session-count">0 de 0</span>
       <div class="track"><i id="session-bar"></i></div>
@@ -363,12 +383,15 @@ nav.decks h2, .study h2 {
     </div>
 
     <div id="study-area">
+      <button type="button" class="arrow" id="prev" aria-label="Tarjeta anterior" title="Tarjeta anterior (←)">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button type="button" class="card" id="card" aria-label="Voltear la tarjeta">
         <div class="card-inner">
           <div class="face front">
             <div class="lang" id="front-lang"></div>
             <div class="word" id="front-word"></div>
-            <div class="hint">Toca la tarjeta o pulsa Espacio para ver la respuesta</div>
+            <div class="hint">Toca la tarjeta para ver la respuesta. Usa las flechas para pasar a otra tarjeta.</div>
           </div>
           <div class="face back" id="back-face" aria-hidden="true">
             <div class="lang" id="back-lang"></div>
@@ -378,6 +401,9 @@ nav.decks h2, .study h2 {
             <div class="warn" id="warn" hidden></div>
           </div>
         </div>
+      </button>
+      <button type="button" class="arrow" id="next" aria-label="Tarjeta siguiente" title="Tarjeta siguiente (→)">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
 
@@ -407,6 +433,23 @@ nav.decks h2, .study h2 {
       <button type="button" class="link" id="reset">Borrar mi avance</button>
     </div>
   </main>
+
+  <section class="simple" id="view-simple" aria-label="Tarjetas">
+    <button type="button" class="arrow" id="s-prev" aria-label="Tarjeta anterior"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="card" id="s-card" aria-label="Voltear la tarjeta">
+      <div class="card-inner">
+        <div class="face front"><div class="word" id="s-front" lang="es"></div></div>
+        <div class="face back" id="s-back-face" aria-hidden="true">
+          <div class="word" id="s-back" lang="en"></div>
+          <div class="pron" id="s-pron"></div>
+          <div class="example" id="s-example"><div class="en" id="s-ex-en"></div><div class="es" id="s-ex-es"></div></div>
+          <div class="warn" id="s-warn" hidden></div>
+        </div>
+      </div>
+    </button>
+    <button type="button" class="arrow" id="s-next" aria-label="Tarjeta siguiente"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <a class="side-link" href="#estudiar">Más opciones</a>
+  </section>
 
   <section class="bank" id="view-bank" hidden>
     <div class="bank-head">
@@ -659,7 +702,8 @@ function startRound() {
 function showCard() {
   $("deck-title").textContent = deck.name;
   const doneCount = total - queue.length;
-  $("session-count").textContent = total ? Math.min(doneCount + 1, total) + " de " + total : "0 de 0";
+  $("session-count").textContent = doneCount + " de " + total + " aprendidas";
+  $("prev").disabled = $("next").disabled = queue.length < 2;
   $("session-bar").style.width = (total ? doneCount / total * 100 : 0) + "%";
   if (!total) return;
   if (!queue.length) return finish();
@@ -707,9 +751,16 @@ function grade(knewIt) {
   showCard();
 }
 
+// Las flechas pasan de tarjeta sin calificarla: la tarjeta sigue pendiente en la ronda.
+function move(step) {
+  if (queue.length < 2) return;
+  if (step > 0) queue.push(queue.shift()); else queue.unshift(queue.pop());
+  showCard();
+}
+
 function finish() {
   const isTheme = THEMES.some(d => d.id === deck.id);
-  $("session-count").textContent = total + " de " + total;
+  $("session-count").textContent = total + " de " + total + " aprendidas";
   $("session-bar").style.width = "100%";
   $("study-area").hidden = true;
   $("actions").hidden = true;
@@ -806,9 +857,54 @@ function markVisible(on) {
   renderBank();
 }
 
+/* ---------- Vista simple: todas las tarjetas, una a la vez ---------- */
+const ALL = [];
+THEMES.forEach(d => d.cards.forEach(c => ALL.push(c)));
+BANK_ALL.forEach(c => ALL.push(c));
+let pos = Number.isInteger(saved.pos) && saved.pos >= 0 && saved.pos < ALL.length ? saved.pos : 0;
+let sFlipped = false;
+
+function sFlip(v) {
+  sFlipped = v;
+  $("s-card").classList.toggle("flipped", v);
+  $("s-back-face").setAttribute("aria-hidden", v ? "false" : "true");
+}
+function sShow() {
+  const c = ALL[pos], card = $("s-card");
+  card.classList.add("instant"); // sin animación al cambiar, para no dejar ver la respuesta siguiente
+  sFlip(false);
+  $("s-front").textContent = c.es;
+  $("s-back").textContent = c.en;
+  $("s-pron").innerHTML = "";
+  const label = document.createElement("span");
+  label.textContent = "Se pronuncia: ";
+  $("s-pron").append(label, c.pron);
+  $("s-example").hidden = !c.exEn;
+  $("s-ex-en").textContent = c.exEn || "";
+  $("s-ex-es").textContent = c.exEs || "";
+  $("s-warn").hidden = !c.warn;
+  $("s-warn").textContent = c.warn || "";
+  void card.offsetWidth;
+  card.classList.remove("instant");
+}
+function sMove(step) {
+  pos = (pos + step + ALL.length) % ALL.length;
+  saved.pos = pos;
+  persist();
+  sShow();
+}
+$("s-card").addEventListener("click", () => sFlip(!sFlipped));
+$("s-prev").addEventListener("click", () => sMove(-1));
+$("s-next").addEventListener("click", () => sMove(1));
+
 /* ---------- Vistas ---------- */
 function route() {
-  view = location.hash === "#banco" ? "banco" : "estudiar";
+  view = location.hash === "#banco" ? "banco" : location.hash === "#estudiar" ? "estudiar" : "simple";
+  $("app").classList.toggle("is-simple", view === "simple");
+  $("top").hidden = $("side").hidden = view === "simple";
+  $("view-simple").hidden = view !== "simple";
+  $("tab-simple").removeAttribute("aria-current");
+  if (view === "simple") { $("view-study").hidden = $("view-bank").hidden = true; sShow(); return; }
   $("view-study").hidden = view !== "estudiar";
   $("view-bank").hidden = view !== "banco";
   $("dir").hidden = view !== "estudiar";
@@ -829,6 +925,8 @@ $("card").addEventListener("click", () => { if (queue.length) setFlipped(!flippe
 $("btn-again").addEventListener("click", () => grade(false));
 $("btn-good").addEventListener("click", () => grade(true));
 $("btn-listen").addEventListener("click", speak);
+$("prev").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
 $("dir-es-en").addEventListener("click", () => setDir("es-en"));
 $("dir-en-es").addEventListener("click", () => setDir("en-es"));
 $("repeat").addEventListener("click", startRound);
@@ -863,7 +961,14 @@ $("reset").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (view !== "estudiar" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (view === "simple") {
+    if (e.key === "ArrowLeft") sMove(-1);
+    else if (e.key === "ArrowRight") sMove(1);
+    else if ((e.key === " " || e.key === "Enter") && !(e.target.closest && e.target.closest("button, a"))) { e.preventDefault(); sFlip(!sFlipped); }
+    return;
+  }
+  if (view !== "estudiar") return;
   const t = e.target;
   if (t.closest && t.closest("input, textarea, select")) return;
   const onControl = t.closest && t.closest("button, a");
@@ -871,8 +976,10 @@ document.addEventListener("keydown", (e) => {
     if (onControl) return; // el control enfocado hace su propia acción
     e.preventDefault();
     if (queue.length) setFlipped(!flipped);
-  } else if (e.key === "1" || e.key === "ArrowLeft") grade(false);
-  else if (e.key === "2" || e.key === "ArrowRight") grade(true);
+  } else if (e.key === "ArrowLeft") move(-1);
+  else if (e.key === "ArrowRight") move(1);
+  else if (e.key === "1") grade(false);
+  else if (e.key === "2") grade(true);
   else if (e.key.toLowerCase() === "e") speak();
 });
 
