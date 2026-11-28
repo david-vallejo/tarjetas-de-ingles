@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarjetas de inglés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: lista de temas a la izquierda, mesa de estudio a la derecha; en móvil los temas pasan a una fila deslizable arriba. */
+:root {
+  --bg: #e9eef5;
+  --surface: #ffffff;
+  --ink: #15213a;
+  --muted: #5a6883;
+  --line: #cfd8e6;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --answer: #ffd23f;
+  --answer-ink: #2a2100;
+  --good: #14804a;
+  --again: #b4421f;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1626;
+    --surface: #19233a;
+    --ink: #edf1f9;
+    --muted: #9eabc4;
+    --line: #2d3a57;
+    --accent: #7ea6ff;
+    --accent-ink: #0b1430;
+    --answer: #f2c230;
+    --answer-ink: #241c00;
+    --good: #55c98b;
+    --again: #f08a66;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1626;
+  --surface: #19233a;
+  --ink: #edf1f9;
+  --muted: #9eabc4;
+  --line: #2d3a57;
+  --accent: #7ea6ff;
+  --accent-ink: #0b1430;
+  --answer: #f2c230;
+  --answer-ink: #241c00;
+  --good: #55c98b;
+  --again: #f08a66;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.app {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 28px;
+}
+header.top {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+.top p { margin: 4px 0 0; color: var(--muted); }
+
+.dir {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 3px;
+}
+.dir button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.dir button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* Temas */
+nav.decks { min-width: 0; }
+nav.decks h2, .study h2 {
+  font-size: .78rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.deck-list { display: flex; flex-direction: column; gap: 6px; }
+.deck {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: baseline;
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.deck:hover { background: var(--surface); }
+.deck[aria-current="true"] { background: var(--surface); border-color: var(--line); }
+.deck .name { font-weight: 600; }
+.deck .count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.deck .bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.deck .bar i { display: block; height: 100%; background: var(--good); border-radius: 4px; }
+
+/* Mesa de estudio */
+.study { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.session {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.session .track { flex: 1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.session .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  perspective: 1400px;
+  text-align: center;
+}
+.card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.3,.7,.2,1);
+}
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.face {
+  grid-area: 1 / 1;
+  min-height: 320px;
+  border-radius: 22px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face.front {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px -18px rgba(10, 20, 50, .45);
+}
+.face.back {
+  background: var(--answer);
+  color: var(--answer-ink);
+  transform: rotateY(180deg);
+}
+.lang { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; opacity: .7; }
+.word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 7vw, 3.2rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hint { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+.pron { font-size: 1.05rem; font-weight: 600; }
+.pron span { font-weight: 400; opacity: .75; }
+.example { max-width: 44ch; margin-top: 6px; }
+.example .en { font-weight: 600; }
+.example .es { opacity: .8; font-size: .95rem; }
+.warn {
+  margin-top: 6px;
+  max-width: 44ch;
+  font-size: .92rem;
+  border-top: 1.5px dashed currentColor;
+  padding-top: 8px;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  text-decoration: none;
+  flex: 1 1 150px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn kbd {
+  font-family: var(--font-body);
+  font-size: .72rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 0 5px;
+  opacity: .6;
+}
+.btn.again { color: var(--again); border-color: var(--again); }
+.btn.good { background: var(--good); border-color: var(--good); color: var(--surface); }
+.btn.listen { flex: 0 1 auto; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .9rem; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+
+.tabs { display: inline-flex; gap: 4px; border-bottom: 2px solid var(--line); }
+.tabs a {
+  padding: 8px 14px; font-weight: 700; color: var(--muted); text-decoration: none;
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+}
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.head-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.deck-list .group { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 12px 0 2px; }
+.deck.open-bank { border: 1.5px dashed var(--line); color: var(--accent); font-weight: 700; text-align: center; display: block; margin-top: 8px; }
+
+.bank { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.bank-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bank-head h2 { font-family: var(--font-display); font-size: 1.4rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 0; flex: 1 1 200px; }
+#search {
+  flex: 1 1 220px; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; min-width: 0;
+}
+.bank-tools { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--muted); font-size: .9rem; }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px;
+  align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); cursor: pointer;
+}
+.row:first-child { border-top: 0; }
+.row:hover { background: var(--bg); }
+.row input { width: 18px; height: 18px; accent-color: var(--accent); grid-row: span 2; }
+.row .es { font-weight: 600; overflow-wrap: anywhere; }
+.row .en { overflow-wrap: anywhere; }
+.row .pr { grid-column: 3; color: var(--muted); font-size: .85rem; }
+.row .ct { grid-column: 2; color: var(--muted); font-size: .8rem; }
+.rows .none { padding: 20px 14px; color: var(--muted); }
+.selbar {
+  position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  background: var(--ink); color: var(--bg); border-radius: 16px; padding: 10px 12px 10px 18px;
+}
+.selbar strong { flex: 1 1 160px; font-variant-numeric: tabular-nums; }
+.selbar .btn { flex: 0 1 auto; padding: 9px 14px; }
+.selbar .ghost { background: transparent; color: var(--bg); border-color: currentColor; }
+.selbar .btn.good { color: #fff; }
+
+.done {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 36px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.done h3 { font-family: var(--font-display); font-size: 1.7rem; margin: 0; }
+.done p { margin: 0; color: var(--muted); max-width: 46ch; }
+.done .actions { justify-content: center; width: 100%; max-width: 440px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px 16px 40px; }
+  h1 { font-size: 1.6rem; }
+  .deck-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+  .deck { width: auto; min-width: 150px; flex: 0 0 auto; background: var(--surface); scroll-snap-align: start; }
+  .deck-list .group { display: none; }
+  .deck.open-bank { margin-top: 0; display: grid; align-content: center; }
+  .row { grid-template-columns: auto minmax(0, 1fr); }
+  .row .en, .row .pr, .row .ct { grid-column: 2; }
+  .row input { grid-row: span 3; }
+  .selbar strong { flex-basis: 100%; }
+  .selbar .btn { flex: 1 1 auto; padding: 8px 10px; font-size: .9rem; }
+  .deck[aria-current="true"] { border-color: var(--ink); }
+  .face { min-height: 270px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-inner, .session .track i { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Tarjetas de inglés</h1>
+      <p>Elige palabras y frases del banco y apréndelas con tarjetas.</p>
+    </div>
+    <div class="head-controls">
+      <div class="dir" role="group" aria-label="Dirección de estudio" id="dir">
+        <button type="button" id="dir-es-en" aria-pressed="true">Español → Inglés</button>
+        <button type="button" id="dir-en-es" aria-pressed="false">Inglés → Español</button>
+      </div>
+      <nav class="tabs" aria-label="Secciones">
+        <a href="#estudiar" id="tab-estudiar" aria-current="page">Estudiar</a>
+        <a href="#banco" id="tab-banco">Banco de palabras</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="decks" aria-label="Mazos y categorías">
+    <h2 id="side-title">Tus mazos</h2>
+    <div class="deck-list" id="deck-list"></div>
+  </nav>
+
+  <main class="study" id="view-study">
+    <div class="session" aria-live="polite">
+      <span id="session-count">0 de 0</span>
+      <div class="track"><i id="session-bar"></i></div>
+      <span id="deck-title"></span>
+    </div>
+
+    <div id="study-area">
+      <button type="button" class="card" id="card" aria-label="Voltear la tarjeta">
+        <div class="card-inner">
+          <div class="face front">
+            <div class="lang" id="front-lang"></div>
+            <div class="word" id="front-word"></div>
+            <div class="hint">Toca la tarjeta o pulsa Espacio para ver la respuesta</div>
+          </div>
+          <div class="face back" id="back-face" aria-hidden="true">
+            <div class="lang" id="back-lang"></div>
+            <div class="word" id="back-word"></div>
+            <div class="pron" id="pron"></div>
+            <div class="example" id="example"><div class="en" id="ex-en"></div><div class="es" id="ex-es"></div></div>
+            <div class="warn" id="warn" hidden></div>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <div class="done" id="done" hidden>
+      <h3>¡Tema terminado!</h3>
+      <p id="done-text"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="repeat">Repetir este tema</button>
+        <button type="button" class="btn good" id="next-deck">Siguiente tema</button>
+      </div>
+    </div>
+
+    <div class="done" id="empty" hidden>
+      <h3>Tu selección está vacía</h3>
+      <p>Abre el banco, marca las palabras y frases que quieres aprender y vuelve aquí para estudiarlas.</p>
+      <div class="actions"><a class="btn good" href="#banco">Abrir el banco de palabras</a></div>
+    </div>
+
+    <div class="actions" id="actions">
+      <button type="button" class="btn again" id="btn-again" disabled>Repasar otra vez <kbd>1</kbd></button>
+      <button type="button" class="btn listen" id="btn-listen">Escuchar en inglés <kbd>E</kbd></button>
+      <button type="button" class="btn good" id="btn-good" disabled>Ya la sé <kbd>2</kbd></button>
+    </div>
+
+    <div class="tools">
+      <span id="saved-note">Tu avance se guarda en este navegador.</span>
+      <button type="button" class="link" id="reset">Borrar mi avance</button>
+    </div>
+  </main>
+
+  <section class="bank" id="view-bank" hidden>
+    <div class="bank-head">
+      <h2 id="bank-title"></h2>
+      <input type="search" id="search" placeholder="Buscar en todo el banco" aria-label="Buscar en el banco">
+    </div>
+    <div class="bank-tools">
+      <span id="bank-count"></span>
+      <button type="button" class="link" id="sel-all">Marcar todas las de esta lista</button>
+      <button type="button" class="link" id="sel-none">Desmarcar las de esta lista</button>
+      <button type="button" class="link" id="study-cat">Estudiar esta categoría completa</button>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="selbar">
+      <strong id="sel-count"></strong>
+      <button type="button" class="btn ghost" id="sel-clear">Vaciar selección</button>
+      <button type="button" class="btn good" id="study-sel">Estudiar mi selección</button>
+    </div>
+  </section>
+</div>
+<script src="banco.js"></script>
+
+<script>
+// Cada tarjeta: [español, inglés, pronunciación aproximada, ejemplo en inglés, ejemplo en español, aviso opcional]
+const DECKS = [
+  { id: "saludos", name: "Saludos y cortesía", cards: [
+    ["hola", "hello", "jelóu", "Hello, my name is Ana.", "Hola, me llamo Ana."],
+    ["buenos días", "good morning", "gud mórnin", "Good morning, everyone!", "¡Buenos días a todos!"],
+    ["buenas noches", "good night", "gud náit", "Good night, see you tomorrow.", "Buenas noches, nos vemos mañana."],
+    ["gracias", "thank you", "zenk iú", "Thank you for your help.", "Gracias por tu ayuda."],
+    ["por favor", "please", "plíis", "A coffee, please.", "Un café, por favor."],
+    ["de nada", "you're welcome", "iur uélcom", "— Thanks! — You're welcome.", "— ¡Gracias! — De nada."],
+    ["lo siento", "I'm sorry", "áim sóri", "I'm sorry, I'm late.", "Lo siento, llego tarde."],
+    ["¿cómo estás?", "how are you?", "jáu ar iú", "Hi, Carlos! How are you?", "¡Hola, Carlos! ¿Cómo estás?"],
+    ["hasta luego", "see you later", "síi iu léiter", "I have to go. See you later!", "Me tengo que ir. ¡Hasta luego!"],
+    ["mucho gusto", "nice to meet you", "náis tu míit iu", "I'm Laura. Nice to meet you.", "Soy Laura. Mucho gusto."]
+  ]},
+  { id: "comida", name: "Comida", cards: [
+    ["agua", "water", "uóter", "Can I have some water?", "¿Me das un poco de agua?"],
+    ["pan", "bread", "bred", "I buy bread every morning.", "Compro pan todas las mañanas."],
+    ["pollo", "chicken", "chíken", "I'd like the chicken with rice.", "Quisiera el pollo con arroz."],
+    ["arroz", "rice", "ráis", "We eat rice almost every day.", "Comemos arroz casi todos los días."],
+    ["queso", "cheese", "chíis", "This cheese is delicious.", "Este queso está delicioso."],
+    ["huevo", "egg", "eg", "I want two eggs for breakfast.", "Quiero dos huevos de desayuno."],
+    ["manzana", "apple", "ápol", "She eats an apple a day.", "Ella come una manzana al día."],
+    ["café", "coffee", "cófi", "Colombian coffee is famous.", "El café colombiano es famoso."],
+    ["desayuno", "breakfast", "brékfast", "Breakfast is at eight.", "El desayuno es a las ocho."],
+    ["la cuenta", "the check", "de chek", "Can we have the check, please?", "¿Nos trae la cuenta, por favor?"]
+  ]},
+  { id: "viajes", name: "Viajes", cards: [
+    ["aeropuerto", "airport", "érport", "How do I get to the airport?", "¿Cómo llego al aeropuerto?"],
+    ["boleto / tiquete", "ticket", "tíket", "I need a ticket to Miami.", "Necesito un tiquete a Miami."],
+    ["maleta", "suitcase", "sútkeis", "My suitcase is very heavy.", "Mi maleta pesa mucho."],
+    ["pasaporte", "passport", "pásport", "Here is my passport.", "Aquí está mi pasaporte."],
+    ["calle", "street", "stríit", "The hotel is on this street.", "El hotel queda en esta calle."],
+    ["izquierda", "left", "left", "Turn left at the corner.", "Gira a la izquierda en la esquina."],
+    ["derecha", "right", "ráit", "The bank is on the right.", "El banco está a la derecha."],
+    ["¿dónde está…?", "where is…?", "uér is", "Where is the bathroom?", "¿Dónde está el baño?"],
+    ["tren", "train", "tréin", "The train leaves at six.", "El tren sale a las seis."],
+    ["habitación", "room", "rúum", "I have a room for two nights.", "Tengo una habitación por dos noches."]
+  ]},
+  { id: "trabajo", name: "Trabajo", cards: [
+    ["reunión", "meeting", "míitin", "We have a meeting at ten.", "Tenemos una reunión a las diez."],
+    ["jefe / jefa", "boss", "bos", "My boss is on vacation.", "Mi jefe está de vacaciones."],
+    ["correo electrónico", "email", "íimeil", "I'll send you an email.", "Te mando un correo."],
+    ["horario", "schedule", "skédyul", "What is your schedule this week?", "¿Cuál es tu horario esta semana?"],
+    ["sueldo", "salary", "sálari", "The salary is paid monthly.", "El sueldo se paga cada mes."],
+    ["entrevista", "interview", "ínterviu", "I have a job interview tomorrow.", "Mañana tengo una entrevista de trabajo."],
+    ["fecha límite", "deadline", "dédlain", "The deadline is Friday.", "La fecha límite es el viernes."],
+    ["equipo", "team", "tíim", "Our team works from home.", "Nuestro equipo trabaja desde casa."],
+    ["cliente", "customer", "cástomer", "The customer is waiting.", "El cliente está esperando."],
+    ["tarea", "task", "task", "This task takes one hour.", "Esta tarea toma una hora."]
+  ]},
+  { id: "verbos", name: "Verbos esenciales", cards: [
+    ["ser / estar", "to be", "tu bi", "I am tired. She is a doctor.", "Estoy cansado. Ella es médica."],
+    ["tener", "to have", "tu jav", "I have two brothers.", "Tengo dos hermanos."],
+    ["ir", "to go", "tu góu", "We go to the gym on Mondays.", "Vamos al gimnasio los lunes."],
+    ["querer", "to want", "tu uónt", "I want to learn English.", "Quiero aprender inglés."],
+    ["necesitar", "to need", "tu níid", "I need more time.", "Necesito más tiempo."],
+    ["hacer", "to do", "tu du", "What do you do on weekends?", "¿Qué haces los fines de semana?"],
+    ["saber", "to know", "tu nóu", "I don't know the answer.", "No sé la respuesta."],
+    ["poder", "can", "can", "Can you help me?", "¿Puedes ayudarme?"],
+    ["decir", "to say", "tu séi", "How do you say this in English?", "¿Cómo se dice esto en inglés?"],
+    ["comprar", "to buy", "tu bái", "I want to buy a new phone.", "Quiero comprar un celular nuevo."]
+  ]},
+  { id: "casa", name: "Familia y casa", cards: [
+    ["madre", "mother", "máder", "My mother lives in Cali.", "Mi madre vive en Cali."],
+    ["padre", "father", "fáder", "His father is a teacher.", "Su padre es profesor."],
+    ["hermano", "brother", "bráder", "My brother is older than me.", "Mi hermano es mayor que yo."],
+    ["hermana", "sister", "síster", "I have one sister.", "Tengo una hermana."],
+    ["hijo", "son", "san", "Their son is five years old.", "Su hijo tiene cinco años."],
+    ["hija", "daughter", "dóter", "Her daughter studies medicine.", "Su hija estudia medicina."],
+    ["cocina", "kitchen", "kíchen", "The kitchen is very small.", "La cocina es muy pequeña."],
+    ["baño", "bathroom", "bázrum", "The bathroom is upstairs.", "El baño está arriba."],
+    ["cama", "bed", "bed", "I go to bed at eleven.", "Me acuesto a las once."],
+    ["llave", "key", "kíi", "I can't find my keys.", "No encuentro mis llaves."]
+  ]},
+  { id: "tiempo", name: "Tiempo y días", cards: [
+    ["hoy", "today", "tudéi", "Today is my birthday.", "Hoy es mi cumpleaños."],
+    ["mañana", "tomorrow", "tumórou", "See you tomorrow.", "Nos vemos mañana."],
+    ["ayer", "yesterday", "iésterdei", "I worked a lot yesterday.", "Ayer trabajé mucho."],
+    ["semana", "week", "uíik", "Next week I travel to Bogotá.", "La próxima semana viajo a Bogotá."],
+    ["martes", "Tuesday", "tiúsdei", "The class is on Tuesday.", "La clase es el martes."],
+    ["jueves", "Thursday", "zérsdei", "We meet every Thursday.", "Nos reunimos todos los jueves."],
+    ["ahora", "now", "náu", "I'm busy right now.", "Estoy ocupado ahora mismo."],
+    ["siempre", "always", "ólueis", "He always arrives early.", "Él siempre llega temprano."],
+    ["nunca", "never", "néver", "I never drink soda.", "Nunca tomo gaseosa."],
+    ["temprano", "early", "érli", "I wake up early.", "Me despierto temprano."]
+  ]},
+  { id: "falsos", name: "Falsos amigos", cards: [
+    ["actualmente", "currently", "kérrentli", "I currently live in Medellín.", "Actualmente vivo en Medellín.", "Ojo: «actually» significa «en realidad», no «actualmente»."],
+    ["embarazada", "pregnant", "prégnant", "My sister is pregnant.", "Mi hermana está embarazada.", "Ojo: «embarrassed» significa «avergonzado»."],
+    ["librería", "bookstore", "búkstor", "I bought it at the bookstore.", "Lo compré en la librería.", "Ojo: «library» es «biblioteca»."],
+    ["éxito", "success", "saksés", "The party was a success.", "La fiesta fue un éxito.", "Ojo: «exit» significa «salida»."],
+    ["carpeta", "folder", "fólder", "Save the file in this folder.", "Guarda el archivo en esta carpeta.", "Ojo: «carpet» significa «alfombra»."],
+    ["sensible", "sensitive", "sénsitiv", "He is a very sensitive person.", "Él es una persona muy sensible.", "Ojo: en inglés «sensible» significa «sensato»."],
+    ["asistir (a un lugar)", "to attend", "tu aténd", "I will attend the meeting.", "Voy a asistir a la reunión.", "Ojo: «to assist» significa «ayudar»."],
+    ["darse cuenta", "to realize", "tu ríalais", "I realized it was late.", "Me di cuenta de que era tarde.", "Ojo: «to realize» no significa «realizar» (eso es «to carry out»)."],
+    ["ropa", "clothes", "clóuds", "I need to wash my clothes.", "Necesito lavar mi ropa.", "Ojo: «rope» significa «cuerda»."],
+    ["resfriado / constipado", "to have a cold", "tu jav a cóuld", "I can't go, I have a cold.", "No puedo ir, estoy resfriado.", "Ojo: «constipated» significa «estreñido»."]
+  ]}
+];
+
+const KEY = "tarjetas-ingles-v1";
+const $ = (id) => document.getElementById(id);
+
+// Temas con ejemplos (tarjetas completas) + banco (palabra, traducción y pronunciación)
+const THEMES = DECKS.map(d => ({
+  id: d.id, name: d.name,
+  cards: d.cards.map((c, i) => ({ k: d.id + ":" + i, es: c[0], en: c[1], pron: c[2], exEn: c[3], exEs: c[4], warn: c[5] }))
+}));
+const BANK_CATS = (typeof BANK !== "undefined") ? BANK : [];
+const BANK_ALL = [];
+BANK_CATS.forEach(cat => cat.cards.forEach(c => { c.cat = cat.name; BANK_ALL.push(c); }));
+
+let saved = { known: {}, sel: {}, deck: THEMES[0].id, dir: "es-en" };
+let storageWorks = true;
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) saved = Object.assign(saved, JSON.parse(raw));
+} catch (e) { storageWorks = false; }
+if (saved.dir !== "en-es") saved.dir = "es-en";
+if (!saved.known || typeof saved.known !== "object") saved.known = {};
+if (!saved.sel || typeof saved.sel !== "object") saved.sel = {};
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); }
+  catch (e) { storageWorks = false; $("saved-note").textContent = "Este navegador no permite guardar tu avance."; }
+}
+if (!storageWorks) $("saved-note").textContent = "Este navegador no permite guardar tu avance.";
+
+function selectionDeck() {
+  return { id: "sel", name: "Mi selección", cards: BANK_ALL.filter(c => saved.sel[c.k]) };
+}
+function getDeck(id) {
+  if (id === "sel") return selectionDeck();
+  if (id.indexOf("cat:") === 0) {
+    const cat = BANK_CATS.find(c => "cat:" + c.id === id);
+    if (cat) return { id: id, name: cat.name, cards: cat.cards };
+  }
+  return THEMES.find(d => d.id === id) || THEMES[0];
+}
+saved.deck = getDeck(String(saved.deck)).id;
+
+let view = "estudiar";
+let deck = getDeck(saved.deck);
+let queue = [];      // tarjetas pendientes en esta ronda
+let total = 0;
+let againCount = 0;
+let flipped = false;
+let bankCat = BANK_CATS.length ? BANK_CATS[0].id : "";
+let visible = [];    // tarjetas que se ven en la lista del banco
+
+const knownIn = (d) => d.cards.filter(c => saved.known[c.k]).length;
+const selCount = () => BANK_ALL.filter(c => saved.sel[c.k]).length;
+const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function sideButton(name, count, pct, current, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "deck";
+  if (current) b.setAttribute("aria-current", "true");
+  b.innerHTML = '<span class="name"></span><span class="count"></span><span class="bar"><i></i></span>';
+  b.querySelector(".name").textContent = name;
+  b.querySelector(".count").textContent = count;
+  b.querySelector("i").style.width = pct + "%";
+  b.addEventListener("click", onClick);
+  return b;
+}
+function groupLabel(text) {
+  const g = document.createElement("div");
+  g.className = "group";
+  g.textContent = text;
+  return g;
+}
+
+function renderSide() {
+  const list = $("deck-list");
+  list.innerHTML = "";
+  if (view === "banco") {
+    $("side-title").textContent = "Categorías del banco";
+    BANK_CATS.forEach(cat => {
+      const n = cat.cards.length, k = cat.cards.filter(c => saved.sel[c.k]).length;
+      list.appendChild(sideButton(cat.name, k ? k + " de " + n : String(n), k / n * 100,
+        cat.id === bankCat && !$("search").value, () => { bankCat = cat.id; $("search").value = ""; renderBank(); }));
+    });
+    return;
+  }
+  $("side-title").textContent = "Tus mazos";
+  const decks = [selectionDeck()];
+  if (saved.deck.indexOf("cat:") === 0) decks.push(getDeck(saved.deck));
+  decks.forEach(d => addDeckButton(list, d));
+  const open = document.createElement("a");
+  open.className = "deck open-bank";
+  open.href = "#banco";
+  open.textContent = "Elegir del banco (" + BANK_ALL.length + " palabras y frases)";
+  list.appendChild(open);
+  list.appendChild(groupLabel("Temas con ejemplos"));
+  THEMES.forEach(d => addDeckButton(list, d));
+}
+function addDeckButton(list, d) {
+  const k = knownIn(d), n = d.cards.length;
+  list.appendChild(sideButton(d.name, k + "/" + n, n ? k / n * 100 : 0, d.id === saved.deck,
+    () => { saved.deck = d.id; persist(); startRound(); }));
+}
+
+function startRound() {
+  deck = getDeck(saved.deck);
+  const pending = shuffle(deck.cards.filter(c => !saved.known[c.k]));
+  const known = shuffle(deck.cards.filter(c => saved.known[c.k]));
+  queue = pending.concat(known); // primero las que aún no sabes
+  total = queue.length;
+  againCount = 0;
+  $("done").hidden = true;
+  $("empty").hidden = total > 0;
+  $("study-area").hidden = total === 0;
+  $("actions").hidden = total === 0;
+  renderSide();
+  showCard();
+}
+
+function showCard() {
+  $("deck-title").textContent = deck.name;
+  const doneCount = total - queue.length;
+  $("session-count").textContent = total ? Math.min(doneCount + 1, total) + " de " + total : "0 de 0";
+  $("session-bar").style.width = (total ? doneCount / total * 100 : 0) + "%";
+  if (!total) return;
+  if (!queue.length) return finish();
+
+  const c = queue[0];
+  const esFirst = saved.dir === "es-en";
+  setFlipped(false);
+  $("front-lang").textContent = esFirst ? "Español" : "Inglés";
+  $("front-word").textContent = esFirst ? c.es : c.en;
+  $("front-word").lang = esFirst ? "es" : "en";
+  $("back-lang").textContent = esFirst ? "Inglés" : "Español";
+  $("back-word").textContent = esFirst ? c.en : c.es;
+  $("back-word").lang = esFirst ? "en" : "es";
+  $("pron").innerHTML = "";
+  const label = document.createElement("span");
+  label.textContent = (esFirst ? "Se pronuncia: " : "«" + c.en + "» se pronuncia: ");
+  $("pron").append(label, c.pron);
+  $("example").hidden = !c.exEn;
+  $("ex-en").textContent = c.exEn || "";
+  $("ex-es").textContent = c.exEs || "";
+  $("warn").hidden = !c.warn;
+  $("warn").textContent = c.warn || "";
+}
+
+function setFlipped(v) {
+  flipped = v;
+  $("card").classList.toggle("flipped", v);
+  $("back-face").setAttribute("aria-hidden", v ? "false" : "true");
+  $("btn-again").disabled = !v;
+  $("btn-good").disabled = !v;
+}
+
+function grade(knewIt) {
+  if (!flipped || !queue.length) return;
+  const c = queue.shift();
+  if (knewIt) {
+    saved.known[c.k] = 1;
+  } else {
+    delete saved.known[c.k];
+    againCount++;
+    queue.splice(Math.min(3, queue.length), 0, c); // vuelve a salir en unas tarjetas
+  }
+  persist();
+  renderSide();
+  showCard();
+}
+
+function finish() {
+  const isTheme = THEMES.some(d => d.id === deck.id);
+  $("session-count").textContent = total + " de " + total;
+  $("session-bar").style.width = "100%";
+  $("study-area").hidden = true;
+  $("actions").hidden = true;
+  $("done").hidden = false;
+  $("done").querySelector("h3").textContent = "¡Mazo terminado!";
+  $("repeat").textContent = "Repetir este mazo";
+  $("next-deck").textContent = isTheme ? "Siguiente tema" : "Elegir más palabras";
+  $("done-text").textContent = againCount === 0
+    ? "Supiste las " + total + " tarjetas de «" + deck.name + "» a la primera."
+    : "Completaste «" + deck.name + "». Repasaste " + againCount + (againCount === 1 ? " vez una tarjeta difícil" : " veces las tarjetas difíciles") + " hasta aprenderlas.";
+}
+
+function speak() {
+  if (!("speechSynthesis" in window) || !queue.length) return;
+  const c = queue[0];
+  if (saved.dir === "es-en" && !flipped) setFlipped(true); // escuchar revela la respuesta
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(c.en.replace(/…/g, ""));
+    u.lang = "en-US";
+    u.rate = 0.85;
+    speechSynthesis.speak(u);
+  } catch (e) { /* sin voz disponible */ }
+}
+
+function setDir(dir) {
+  saved.dir = dir;
+  persist();
+  $("dir-es-en").setAttribute("aria-pressed", dir === "es-en");
+  $("dir-en-es").setAttribute("aria-pressed", dir === "en-es");
+  showCard();
+}
+
+/* ---------- Banco ---------- */
+function renderBank() {
+  const q = norm($("search").value.trim());
+  const cat = BANK_CATS.find(c => c.id === bankCat);
+  let note = "";
+  if (q) {
+    const hits = BANK_ALL.filter(c => norm(c.es).includes(q) || norm(c.en).includes(q));
+    visible = hits.slice(0, 150);
+    $("bank-title").textContent = "Resultados de la búsqueda";
+    note = hits.length + (hits.length === 1 ? " resultado" : " resultados") + (hits.length > 150 ? " (se muestran 150)" : "");
+  } else {
+    visible = cat ? cat.cards : [];
+    $("bank-title").textContent = cat ? cat.name : "Banco de palabras";
+    note = visible.length + " palabras y frases";
+  }
+  $("bank-count").textContent = note;
+  $("study-cat").hidden = !!q || !cat;
+
+  const rows = $("rows");
+  rows.innerHTML = "";
+  if (!visible.length) {
+    const none = document.createElement("div");
+    none.className = "none";
+    none.textContent = "No hay resultados. Prueba con otra palabra.";
+    rows.appendChild(none);
+  }
+  visible.forEach((c, i) => {
+    const row = document.createElement("label");
+    row.className = "row";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.id = "pick-" + i;
+    box.checked = !!saved.sel[c.k];
+    box.addEventListener("change", () => {
+      if (box.checked) saved.sel[c.k] = 1; else delete saved.sel[c.k];
+      persist();
+      renderSide();
+      renderSelBar();
+    });
+    const es = document.createElement("span"); es.className = "es"; es.lang = "es"; es.textContent = c.es;
+    const en = document.createElement("span"); en.className = "en"; en.lang = "en"; en.textContent = c.en;
+    row.append(box, es, en);
+    if (q) { const ct = document.createElement("span"); ct.className = "ct"; ct.textContent = c.cat; row.append(ct); }
+    const pr = document.createElement("span"); pr.className = "pr"; pr.textContent = "se pronuncia: " + c.pron;
+    row.append(pr);
+    rows.appendChild(row);
+  });
+  renderSide();
+  renderSelBar();
+}
+function renderSelBar() {
+  const n = selCount();
+  $("sel-count").textContent = n === 0 ? "Aún no has elegido nada"
+    : n + (n === 1 ? " elegida para estudiar" : " elegidas para estudiar");
+  $("study-sel").disabled = n === 0;
+  $("sel-clear").disabled = n === 0;
+}
+function markVisible(on) {
+  visible.forEach(c => { if (on) saved.sel[c.k] = 1; else delete saved.sel[c.k]; });
+  persist();
+  renderBank();
+}
+
+/* ---------- Vistas ---------- */
+function route() {
+  view = location.hash === "#banco" ? "banco" : "estudiar";
+  $("view-study").hidden = view !== "estudiar";
+  $("view-bank").hidden = view !== "banco";
+  $("dir").hidden = view !== "estudiar";
+  $("tab-estudiar").toggleAttribute("aria-current", view === "estudiar");
+  $("tab-banco").toggleAttribute("aria-current", view === "banco");
+  if (view === "estudiar") $("tab-estudiar").setAttribute("aria-current", "page");
+  else $("tab-banco").setAttribute("aria-current", "page");
+  if (view === "banco") renderBank(); else startRound();
+}
+function goStudy(deckId) {
+  saved.deck = deckId;
+  persist();
+  if (location.hash === "#estudiar" || (location.hash !== "#banco" && view === "estudiar")) { view = "estudiar"; route(); }
+  else location.hash = "#estudiar";
+}
+
+$("card").addEventListener("click", () => { if (queue.length) setFlipped(!flipped); });
+$("btn-again").addEventListener("click", () => grade(false));
+$("btn-good").addEventListener("click", () => grade(true));
+$("btn-listen").addEventListener("click", speak);
+$("dir-es-en").addEventListener("click", () => setDir("es-en"));
+$("dir-en-es").addEventListener("click", () => setDir("en-es"));
+$("repeat").addEventListener("click", startRound);
+$("next-deck").addEventListener("click", () => {
+  const i = THEMES.findIndex(d => d.id === saved.deck);
+  if (i < 0) { location.hash = "#banco"; return; }
+  saved.deck = THEMES[(i + 1) % THEMES.length].id;
+  persist();
+  startRound();
+});
+$("search").addEventListener("input", renderBank);
+$("sel-all").addEventListener("click", () => markVisible(true));
+$("sel-none").addEventListener("click", () => markVisible(false));
+$("sel-clear").addEventListener("click", () => { saved.sel = {}; persist(); renderBank(); });
+$("study-sel").addEventListener("click", () => goStudy("sel"));
+$("study-cat").addEventListener("click", () => goStudy("cat:" + bankCat));
+window.addEventListener("hashchange", route);
+
+let resetArmed = false;
+$("reset").addEventListener("click", () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    $("reset").textContent = "Pulsa otra vez para confirmar";
+    setTimeout(() => { resetArmed = false; $("reset").textContent = "Borrar mi avance"; }, 4000);
+    return;
+  }
+  resetArmed = false;
+  $("reset").textContent = "Borrar mi avance";
+  saved.known = {};
+  persist();
+  startRound();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (view !== "estudiar" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest("input, textarea, select")) return;
+  const onControl = t.closest && t.closest("button, a");
+  if (e.key === " " || e.key === "Enter") {
+    if (onControl) return; // el control enfocado hace su propia acción
+    e.preventDefault();
+    if (queue.length) setFlipped(!flipped);
+  } else if (e.key === "1" || e.key === "ArrowLeft") grade(false);
+  else if (e.key === "2" || e.key === "ArrowRight") grade(true);
+  else if (e.key.toLowerCase() === "e") speak();
+});
+
+if (!("speechSynthesis" in window)) $("btn-listen").hidden = true;
+$("dir-es-en").setAttribute("aria-pressed", saved.dir === "es-en");
+$("dir-en-es").setAttribute("aria-pressed", saved.dir === "en-es");
+route();
+</script>
+</body>
+</html>
